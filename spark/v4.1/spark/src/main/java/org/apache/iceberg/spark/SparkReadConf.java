@@ -20,13 +20,16 @@ package org.apache.iceberg.spark;
 
 import static org.apache.iceberg.PlanningMode.LOCAL;
 
+import java.util.Map;
 import org.apache.iceberg.PlanningMode;
 import org.apache.iceberg.SupportsDistributedScanPlanning;
 import org.apache.iceberg.Table;
 import org.apache.iceberg.TableProperties;
 import org.apache.iceberg.hadoop.Util;
 import org.apache.iceberg.relocated.com.google.common.base.Preconditions;
+import org.apache.iceberg.relocated.com.google.common.collect.Maps;
 import org.apache.iceberg.util.Pair;
+import org.apache.iceberg.util.PropertyUtil;
 import org.apache.spark.SparkConf;
 import org.apache.spark.sql.SparkSession;
 import org.apache.spark.sql.util.CaseInsensitiveStringMap;
@@ -57,6 +60,7 @@ public class SparkReadConf {
 
   private final SparkSession spark;
   private final Table table;
+  private final CaseInsensitiveStringMap options;
   private final SparkConfParser confParser;
 
   public SparkReadConf(SparkSession spark, Table table) {
@@ -76,6 +80,7 @@ public class SparkReadConf {
       SparkSession spark, Table table, String branch, CaseInsensitiveStringMap options) {
     this.spark = spark;
     this.table = table;
+    this.options = options;
     this.confParser = new SparkConfParser(spark, table, options);
   }
 
@@ -399,5 +404,13 @@ public class SparkReadConf {
         SparkReadOptions.START_SNAPSHOT_ID);
 
     return Pair.of(startSnapshotId, endSnapshotId);
+  }
+
+  public Map<String, String> streamFromPartitions() {
+    Map<String, String> partitions = Maps.newHashMap();
+    partitions.putAll(
+        PropertyUtil.propertiesWithPrefix(options, SparkReadOptions.STREAM_PARTITION_PREFIX));
+
+    return partitions;
   }
 }

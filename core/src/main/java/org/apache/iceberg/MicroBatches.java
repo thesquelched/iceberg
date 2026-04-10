@@ -23,6 +23,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.apache.iceberg.expressions.Expression;
+import org.apache.iceberg.expressions.Expressions;
 import org.apache.iceberg.io.CloseableIterable;
 import org.apache.iceberg.io.CloseableIterator;
 import org.apache.iceberg.io.FileIO;
@@ -30,6 +32,8 @@ import org.apache.iceberg.relocated.com.google.common.base.Preconditions;
 import org.apache.iceberg.relocated.com.google.common.collect.ImmutableList;
 import org.apache.iceberg.relocated.com.google.common.collect.Iterables;
 import org.apache.iceberg.relocated.com.google.common.collect.Lists;
+import org.apache.iceberg.types.Conversions;
+import org.apache.iceberg.types.Types;
 import org.apache.iceberg.util.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,11 +62,36 @@ public class MicroBatches {
       Snapshot snapshot,
       ManifestFile manifestFile,
       boolean scanAllFiles) {
+    return openManifestFile(
+        io, specsById, caseSensitive, snapshot, manifestFile, scanAllFiles, Map.of());
+  }
+
+  public static CloseableIterable<FileScanTask> openManifestFile(
+      FileIO io,
+      Map<Integer, PartitionSpec> specsById,
+      boolean caseSensitive,
+      Snapshot snapshot,
+      ManifestFile manifestFile,
+      boolean scanAllFiles,
+      Map<String, String> fromPartition) {
+
+    PartitionSpec spec = specsById.get(manifestFile.partitionSpecId());
+    Expression partitionFilter =
+        fromPartition.entrySet().stream()
+            .map(
+                entry -> {
+                  Types.NestedField field = spec.partitionType().field(entry.getKey());
+                  Object value = Conversions.fromPartitionString(field.type(), entry.getValue());
+                  return (Expression) Expressions.equal(entry.getKey(), value);
+                })
+            .reduce(Expressions::and)
+            .orElseGet(Expressions::alwaysTrue);
 
     ManifestGroup manifestGroup =
         new ManifestGroup(io, ImmutableList.of(manifestFile))
             .specsById(specsById)
-            .caseSensitive(caseSensitive);
+            .caseSensitive(caseSensitive)
+            .filterPartitions(partitionFilter);
     if (!scanAllFiles) {
       manifestGroup =
           manifestGroup
@@ -209,11 +238,21 @@ public class MicroBatches {
           Iterables.size(
               SnapshotChanges.builderFor(snapshot, io, specsById).build().addedDataFiles()),
           targetSizeInBytes,
-          scanAllFiles);
+          scanAllFiles,
+          Map.of());
     }
 
     public MicroBatch generate(
         long startFileIndex, long endFileIndex, long targetSizeInBytes, boolean scanAllFiles) {
+      return generate(startFileIndex, endFileIndex, targetSizeInBytes, scanAllFiles, Map.of());
+    }
+
+    public MicroBatch generate(
+        long startFileIndex,
+        long endFileIndex,
+        long targetSizeInBytes,
+        boolean scanAllFiles,
+        Map<String, String> fromPartitions) {
       Preconditions.checkArgument(endFileIndex >= 0, "endFileIndex is unexpectedly smaller than 0");
       Preconditions.checkArgument(
           startFileIndex >= 0, "startFileIndex is unexpectedly smaller than 0");
@@ -225,7 +264,8 @@ public class MicroBatches {
           startFileIndex,
           endFileIndex,
           targetSizeInBytes,
-          scanAllFiles);
+          scanAllFiles,
+          fromPartitions);
     }
 
     /**
@@ -247,7 +287,8 @@ public class MicroBatches {
         long startFileIndex,
         long endFileIndex,
         long targetSizeInBytes,
-        boolean scanAllFiles) {
+        boolean scanAllFiles,
+        Map<String, String> fromPartitions) {
       if (indexedManifests.isEmpty()) {
         return new MicroBatch(
             snapshot.snapshotId(), startFileIndex, endFileIndex, 0L, Collections.emptyList(), true);
@@ -268,7 +309,8 @@ public class MicroBatches {
                     caseSensitive,
                     snapshot,
                     indexedManifests.get(idx).first(),
-                    scanAllFiles);
+                    scanAllFiles,
+                    fromPartitions);
             CloseableIterator<FileScanTask> taskIter = taskIterable.iterator()) {
           while (taskIter.hasNext()) {
             FileScanTask task = taskIter.next();

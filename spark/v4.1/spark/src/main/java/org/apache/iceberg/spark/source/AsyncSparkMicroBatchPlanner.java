@@ -22,6 +22,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.ScheduledExecutorService;
@@ -48,6 +49,7 @@ class AsyncSparkMicroBatchPlanner extends BaseSparkMicroBatchPlanner implements 
 
   private final long minQueuedFiles;
   private final long minQueuedRows;
+  private final Map<String, String> fromPartition;
 
   // Cache for planFiles results to handle duplicate calls
   private final Cache<Pair<StreamingOffset, StreamingOffset>, List<FileScanTask>> planFilesCache;
@@ -88,6 +90,7 @@ class AsyncSparkMicroBatchPlanner extends BaseSparkMicroBatchPlanner implements 
     super(table, readConf);
     this.minQueuedFiles = readConf().maxFilesPerMicroBatch();
     this.minQueuedRows = readConf().maxRecordsPerMicroBatch();
+    this.fromPartition = readConf().streamFromPartitions();
     this.lastOffsetForTriggerAvailableNow = lastOffsetForTriggerAvailableNow;
     this.planFilesCache = Caffeine.newBuilder().maximumSize(PLAN_FILES_CACHE_MAX_SIZE).build();
     this.queue = new LinkedBlockingDeque<>();
@@ -403,7 +406,8 @@ class AsyncSparkMicroBatchPlanner extends BaseSparkMicroBatchPlanner implements 
         MicroBatches.from(snapshot, table().io())
             .caseSensitive(readConf().caseSensitive())
             .specsById(table().specs())
-            .generate(startFileIndex, endFileIndex, Long.MAX_VALUE, shouldScanAllFile);
+            .generate(
+                startFileIndex, endFileIndex, Long.MAX_VALUE, shouldScanAllFile, fromPartition);
 
     long position = startFileIndex;
     for (FileScanTask task : microBatch.tasks()) {

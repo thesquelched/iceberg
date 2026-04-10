@@ -27,6 +27,7 @@ import org.apache.iceberg.Table;
 import org.apache.iceberg.TableProperties;
 import org.apache.iceberg.exceptions.ValidationException;
 import org.apache.iceberg.hadoop.Util;
+import org.apache.iceberg.relocated.com.google.common.collect.Maps;
 import org.apache.iceberg.util.PropertyUtil;
 import org.apache.spark.SparkConf;
 import org.apache.spark.sql.SparkSession;
@@ -59,6 +60,7 @@ public class SparkReadConf {
   private final Table table;
   private final String branch;
   private final SparkConfParser confParser;
+  private final Map<String, String> options;
 
   public SparkReadConf(SparkSession spark, Table table, Map<String, String> readOptions) {
     this(spark, table, null, readOptions);
@@ -69,6 +71,7 @@ public class SparkReadConf {
     this.spark = spark;
     this.table = table;
     this.branch = branch;
+    this.options = readOptions;
     this.confParser = new SparkConfParser(spark, table, readOptions);
   }
 
@@ -369,5 +372,13 @@ public class SparkReadConf {
         .sessionConf(SparkSQLProperties.REPORT_COLUMN_STATS)
         .defaultValue(SparkSQLProperties.REPORT_COLUMN_STATS_DEFAULT)
         .parse();
+  }
+
+  public Map<String, String> streamFromPartitions() {
+    Map<String, String> partitions = Maps.newHashMap();
+    partitions.putAll(
+        PropertyUtil.propertiesWithPrefix(options, SparkReadOptions.STREAM_PARTITION_PREFIX));
+
+    return partitions;
   }
 }

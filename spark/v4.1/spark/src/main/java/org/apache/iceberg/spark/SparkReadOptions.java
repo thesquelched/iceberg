@@ -77,6 +77,9 @@ public class SparkReadOptions {
   // Timestamp in milliseconds; start a stream from the snapshot that occurs after this timestamp
   public static final String STREAM_FROM_TIMESTAMP = "stream-from-timestamp";
 
+  // Map of partition column to partition value; streams only the files from the specified partition
+  public static final String STREAM_PARTITION_PREFIX = "stream-from-partition.";
+
   // maximum file per micro_batch
   public static final String STREAMING_MAX_FILES_PER_MICRO_BATCH =
       "streaming-max-files-per-micro-batch";

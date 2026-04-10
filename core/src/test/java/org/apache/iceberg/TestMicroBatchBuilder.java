@@ -44,7 +44,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(0, 6, Long.MAX_VALUE, true);
+            .generate(0, 6, Long.MAX_VALUE, true, Collections.emptyMap());
     assertThat(batch.snapshotId()).isEqualTo(1L);
     assertThat(batch.startFileIndex()).isEqualTo(0);
     assertThat(batch.endFileIndex()).isEqualTo(5);
@@ -55,7 +55,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch1 =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(0, 1, 15L, true);
+            .generate(0, 1, 15L, true, Collections.emptyMap());
     assertThat(batch1.endFileIndex()).isEqualTo(1);
     assertThat(batch1.sizeInBytes()).isEqualTo(10);
     assertThat(batch1.lastIndexOfSnapshot()).isFalse();
@@ -64,7 +64,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch2 =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(batch1.endFileIndex(), 4, 30L, true);
+            .generate(batch1.endFileIndex(), 4, 30L, true, Collections.emptyMap());
     assertThat(batch2.endFileIndex()).isEqualTo(4);
     assertThat(batch2.sizeInBytes()).isEqualTo(30);
     assertThat(batch2.lastIndexOfSnapshot()).isFalse();
@@ -73,7 +73,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch3 =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(batch2.endFileIndex(), 5, 50L, true);
+            .generate(batch2.endFileIndex(), 5, 50L, true, Collections.emptyMap());
     assertThat(batch3.endFileIndex()).isEqualTo(5);
     assertThat(batch3.sizeInBytes()).isEqualTo(10);
     assertThat(batch3.lastIndexOfSnapshot()).isTrue();
@@ -87,7 +87,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(0, 1, 10L, true);
+            .generate(0, 1, 10L, true, Collections.emptyMap());
     assertThat(batch.snapshotId()).isEqualTo(1L);
     assertThat(batch.startFileIndex()).isEqualTo(0);
     assertThat(batch.endFileIndex()).isEqualTo(1);
@@ -98,7 +98,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch1 =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(batch.endFileIndex(), 2, 5L, true);
+            .generate(batch.endFileIndex(), 2, 5L, true, Collections.emptyMap());
     assertThat(batch1.endFileIndex()).isEqualTo(2);
     assertThat(batch1.sizeInBytes()).isEqualTo(10);
     filesMatch(Lists.newArrayList("B"), filesToScan(batch1.tasks()));
@@ -107,7 +107,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch2 =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(batch1.endFileIndex(), 3, 10L, true);
+            .generate(batch1.endFileIndex(), 3, 10L, true, Collections.emptyMap());
     assertThat(batch2.endFileIndex()).isEqualTo(3);
     assertThat(batch2.sizeInBytes()).isEqualTo(10);
     filesMatch(Lists.newArrayList("C"), filesToScan(batch2.tasks()));
@@ -116,7 +116,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch3 =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(batch2.endFileIndex(), 4, 10L, true);
+            .generate(batch2.endFileIndex(), 4, 10L, true, Collections.emptyMap());
     assertThat(batch3.endFileIndex()).isEqualTo(4);
     assertThat(batch3.sizeInBytes()).isEqualTo(10);
     filesMatch(Lists.newArrayList("D"), filesToScan(batch3.tasks()));
@@ -125,7 +125,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch4 =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(batch3.endFileIndex(), 5, 5L, true);
+            .generate(batch3.endFileIndex(), 5, 5L, true, Collections.emptyMap());
     assertThat(batch4.endFileIndex()).isEqualTo(5);
     assertThat(batch4.sizeInBytes()).isEqualTo(10);
     filesMatch(Lists.newArrayList("E"), filesToScan(batch4.tasks()));
@@ -134,7 +134,7 @@ public class TestMicroBatchBuilder extends TestBase {
     MicroBatch batch5 =
         MicroBatches.from(table.snapshot(1L), table.io())
             .specsById(table.specs())
-            .generate(batch4.endFileIndex(), 5, 5L, true);
+            .generate(batch4.endFileIndex(), 5, 5L, true, Collections.emptyMap());
     assertThat(batch5.endFileIndex()).isEqualTo(5);
     assertThat(batch5.sizeInBytes()).isEqualTo(0);
     assertThat(batch5.tasks()).isEmpty();

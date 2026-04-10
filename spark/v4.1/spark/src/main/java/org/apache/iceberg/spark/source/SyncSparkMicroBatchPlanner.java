@@ -19,8 +19,10 @@
 package org.apache.iceberg.spark.source;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.apache.iceberg.FileScanTask;
 import org.apache.iceberg.ManifestFile;
 import org.apache.iceberg.MicroBatches;
@@ -42,6 +44,7 @@ class SyncSparkMicroBatchPlanner extends BaseSparkMicroBatchPlanner {
 
   private final boolean caseSensitive;
   private final long fromTimestamp;
+  private final Map<String, String> fromPartition;
   private final StreamingOffset lastOffsetForTriggerAvailableNow;
 
   SyncSparkMicroBatchPlanner(
@@ -49,6 +52,7 @@ class SyncSparkMicroBatchPlanner extends BaseSparkMicroBatchPlanner {
     super(table, readConf);
     this.caseSensitive = readConf().caseSensitive();
     this.fromTimestamp = readConf().streamFromTimestamp();
+    this.fromPartition = readConf().streamFromPartitions();
     this.lastOffsetForTriggerAvailableNow = lastOffsetForTriggerAvailableNow;
   }
 
@@ -102,7 +106,8 @@ class SyncSparkMicroBatchPlanner extends BaseSparkMicroBatchPlanner {
                   currentOffset.position(),
                   endFileIndex,
                   Long.MAX_VALUE,
-                  currentOffset.shouldScanAllFiles());
+                  currentOffset.shouldScanAllFiles(),
+                  fromPartition);
 
       fileScanTasks.addAll(latestMicroBatch.tasks());
     } while (currentOffset.snapshotId() != endOffset.snapshotId());
@@ -169,7 +174,8 @@ class SyncSparkMicroBatchPlanner extends BaseSparkMicroBatchPlanner {
                     caseSensitive,
                     curSnapshot,
                     indexedManifests.get(idx).first(),
-                    scanAllFiles);
+                    scanAllFiles,
+                    Collections.emptyMap());
             CloseableIterator<FileScanTask> taskIter = taskIterable.iterator()) {
           while (taskIter.hasNext()) {
             FileScanTask task = taskIter.next();

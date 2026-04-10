@@ -430,6 +430,29 @@ public final class TestStructuredStreamingRead3 extends CatalogTestBase {
   }
 
   @TestTemplate
+  public void testReadingStreamWithPartitionFilter() throws Exception {
+    List<SimpleRecord> firstSnapshotRecordList =
+        Lists.newArrayList(
+            new SimpleRecord(1, "one"), new SimpleRecord(2, "two"), new SimpleRecord(3, "three"));
+
+    List<SimpleRecord> secondSnapshotRecordList =
+        Lists.newArrayList(
+            new SimpleRecord(4, "four"), new SimpleRecord(5, "five"), new SimpleRecord(6, "six"));
+
+    appendData(firstSnapshotRecordList);
+    appendData(secondSnapshotRecordList);
+
+    List<SimpleRecord> expectedRecordList = Lists.newArrayList();
+    expectedRecordList.add(firstSnapshotRecordList.get(1));
+    expectedRecordList.add(firstSnapshotRecordList.get(2));
+    expectedRecordList.add(secondSnapshotRecordList.get(0));
+
+    StreamingQuery query = startStream(SparkReadOptions.STREAM_PARTITION_PREFIX + "id_bucket", "0");
+    List<SimpleRecord> actual = rowsAvailable(query);
+    assertThat(actual).containsExactlyInAnyOrderElementsOf(expectedRecordList);
+  }
+
+  @TestTemplate
   public void testReadingStreamFromTimestampFutureWithExistingSnapshots() throws Exception {
     List<SimpleRecord> dataBeforeTimestamp =
         Lists.newArrayList(
